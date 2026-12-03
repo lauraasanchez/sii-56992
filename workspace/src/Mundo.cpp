@@ -11,6 +11,8 @@
 #include <math.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/mman.h>
+
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
@@ -154,7 +156,17 @@ void CMundo::OnTimer(int value)
 		if(puntos1==3)exit(0);
 
 	}
-
+	
+	if(dat != NULL) {
+		dat->esfera = esfera;
+		dat->raqueta1 = jugador1;
+		
+		if(dat->accion == 1) {
+			OnKeyboardDown('w', 0, 0);
+		} else if (dat->accion == -1) {
+			OnKeyboardDown('s', 0, 0);
+		}
+	}
 }
 
 void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
@@ -202,4 +214,12 @@ void CMundo::Init()
 	jugador2.g=0;
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
-}
+
+	int fd_mem = open("memoria.txt", O_RDWR | O_CREAT | O_TRUNC, 0666);
+	ftruncate(fd_mem, sizeof(DatosMemCompartida));
+
+	void* direccion = mmap(NULL, sizeof(DatosMemCompartida), PROT_READ | PROT_WRITE , MAP_SHARED, fd_mem, 0);
+
+	close(fd_mem);
+	dat=(DatosMemCompartida*)direccion;
+	}
