@@ -15,6 +15,8 @@
 #include "Esfera.h"
 #include "Raqueta.h"
 #include "DatosMemCompartida.h"
+#include "Socket.h"
+#include <iostream>
 
 class CMundo  
 {
@@ -34,10 +36,13 @@ public:
 	Plano fondo_dcho;
 	Raqueta jugador1;
 	Raqueta jugador2;
-	int fd;
+	//int fd;
 
 	int puntos1;
 	int puntos2;
+	//int fd_recibo;
+	//int fd_envio;
+	Socket servidor;
 	DatosMemCompartida* dat;
 };
 

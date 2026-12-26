@@ -2,7 +2,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 #include <fstream>
-#include "Mundo.h"
+#include "MundoCliente.h"
 #include "glut.h"
 
 #include <stdlib.h>
@@ -12,7 +12,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
-
+#include <sys/stat.h>
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
@@ -24,7 +24,8 @@ CMundo::CMundo()
 
 CMundo::~CMundo()
 {
-	close(fd);
+	//close(fd);
+	servidor.Close();
 }
 
 void CMundo::InitGL()
@@ -117,75 +118,40 @@ void CMundo::OnDraw()
 
 void CMundo::OnTimer(int value)
 {	
-	jugador1.Mueve(0.025f);
-	jugador2.Mueve(0.025f);
-	esfera.Mueve(0.025f);
-	int i;
-	for(i=0;i<paredes.size();i++)
-	{
-		paredes[i].Rebota(esfera);
-		paredes[i].Rebota(jugador1);
-		paredes[i].Rebota(jugador2);
-	}
+	 char cad[200];
+    //read(fd_recibo, cad, sizeof(cad));
+	servidor.Receive(cad, sizeof(cad));
+    sscanf(cad, "%f %f %f %f %f %f %f %f %f %f %d %d",
+           &esfera.centro.x, &esfera.centro.y,
+           &jugador1.x1, &jugador1.y1, &jugador1.x2, &jugador1.y2,
+           &jugador2.x1, &jugador2.y1, &jugador2.x2, &jugador2.y2,
+           &puntos1, &puntos2);
 
-	jugador1.Rebota(esfera);
-	jugador2.Rebota(esfera);
-	if(fondo_izq.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=2+2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=2+2*rand()/(float)RAND_MAX;
-		puntos2++;
-		char msg2[100];
-                sprintf(msg2,"Jugador 2 marca 1 punto, lleva un total de %d puntos. \n", puntos2);
-                write(fd, msg2, strlen(msg2)+1);
-		if(puntos2==3)exit(0);
-	}
+    if(dat != NULL) {
+        dat->esfera = esfera;
+        dat->raqueta1 = jugador1;
 
-	if(fondo_dcho.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=-2-2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=-2-2*rand()/(float)RAND_MAX;
-		puntos1++;
-		char msg1[100];
-                sprintf(msg1,"Jugador 1  marca 1 punto, lleva un total de %d puntos. \n", puntos1);
-                write(fd, msg1, strlen(msg1)+1);
-		if(puntos1==3)exit(0);
+        if(dat->accion == 1) {
+            OnKeyboardDown('w', 0, 0);
+        } else if (dat->accion == -1) {
+            OnKeyboardDown('s', 0, 0);
+        }
+    }
 
-	}
-	
-	if(dat != NULL) {
-		dat->esfera = esfera;
-		dat->raqueta1 = jugador1;
-		
-		if(dat->accion == 1) {
-			OnKeyboardDown('w', 0, 0);
-		} else if (dat->accion == -1) {
-			OnKeyboardDown('s', 0, 0);
-		}
-	}
+
 }
 
 void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 {
-	switch(key)
-	{
-//	case 'a':jugador1.velocidad.x=-1;break;
-//	case 'd':jugador1.velocidad.x=1;break;
-	case 's':jugador1.velocidad.y=-4;break;
-	case 'w':jugador1.velocidad.y=4;break;
-	case 'l':jugador2.velocidad.y=-4;break;
-	case 'o':jugador2.velocidad.y=4;break;
-
-	}
+	char cad[100];
+    sprintf(cad, "%c", key);
+    //write(fd_envio, cad, sizeof(cad));
+	servidor.Send(cad, sizeof(cad));
 }
 
 void CMundo::Init()
 {
-	fd=open ("tuberia",O_WRONLY);
+	//fd=open ("tuberia",O_WRONLY);
 	Plano p;
 //pared inferior
 	p.x1=-7;p.y1=-5;
@@ -214,6 +180,18 @@ void CMundo::Init()
 	jugador2.g=0;
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
+
+	//fd_recibo = open("tuberia_serv_cli", O_RDONLY);
+	//mkfifo("tuberia_cli_serv", 0777);
+	//fd_envio = open("tuberia_cli_serv", O_WRONLY);
+	
+	char nombre[100];
+	std::cout<<"Introduce tu nombre:";
+	std:: cin>> nombre;
+		
+	char ip[] = "127.0.0.1";
+	servidor.Connect(ip, 5000);
+	servidor.Send(nombre, sizeof(nombre));
 
 	int fd_mem = open("memoria.txt", O_RDWR | O_CREAT | O_TRUNC, 0666);
 	ftruncate(fd_mem, sizeof(DatosMemCompartida));
